@@ -11,7 +11,7 @@ import { useT } from '../lib/i18n'
 import { useVehicleData } from '../hooks/useVehicleData'
 import { toExpenses, today } from '../lib/expenses'
 import type { ExpenseCategory } from '../lib/expenses'
-import { monthlyTotals, nextByKm, ridingPace, totalsByCategory, yearsOf } from '../lib/analytics'
+import { monthlyTotals, nextByKm, percentChange, rankServices, recurringServices, ridingPace, totalsByCategory, yearsOf } from '../lib/analytics'
 import { formatDate, km, peso } from '../lib/format'
 
 const CATEGORIES: ExpenseCategory[] = ['Fuel', 'Maintenance', 'Other']
@@ -24,6 +24,7 @@ const loadAnalytics = async (vehicleId: string) => {
         expenses: toExpenses(fuel, services, other),
         readings: [...fuel, ...services].map((l) => ({ date: l.date, odometer: l.odometer })),
         reminders,
+        services,
     }
 }
 
@@ -57,6 +58,13 @@ export default function AnalyticsPage() {
     const yearTotals = totalsByCategory(yearExpenses)
     const months = monthlyTotals(expenses, year)
     const yearRows = years.map((y) => ({ id: y, year: y, ...totalsByCategory(expenses.filter((e) => e.date.startsWith(y))) }))
+
+    // Maintenance costs: what cost the most this year, this year vs last, and what keeps coming back (all time).
+    const services = data?.services ?? []
+    const ranking = rankServices(services.filter((s) => s.date.startsWith(year))).slice(0, 6)
+    const prevYear = String(Number(year) - 1)
+    const prevTotals = totalsByCategory(expenses.filter((e) => e.date.startsWith(prevYear)))
+    const recurring = recurringServices(services).slice(0, 6)
 
     const show = (value: string) => (loading ? '…' : value)
     const nextValue = !next ? '—'
@@ -126,6 +134,96 @@ export default function AnalyticsPage() {
                     </div>
                 </Card>
             </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
+                {/* Most expensive maintenance this year */}
+                <Card title={t('cost.topTitle', { year })}>
+                    {loading ? <div className="h-32 bg-raised rounded animate-pulse" />
+                        : ranking.length === 0 ? <p className="text-xs text-faint py-6 text-center">{t('cost.topNone', { year })}</p>
+                            : (
+                                <ol className="flex flex-col gap-3">
+                                    {ranking.map((s, i) => (
+                                        <li key={s.name}>
+                                            <div className="flex items-baseline justify-between gap-3 text-xs mb-1">
+                                                <span className="min-w-0 truncate text-ink">
+                                                    <span className="font-mono text-faint mr-1.5">{i + 1}</span>
+                                                    <span className="font-medium">{s.name}</span>
+                                                    <span className="text-faint"> · {t('cost.times', { count: s.count })}</span>
+                                                </span>
+                                                <span className="font-mono text-ink whitespace-nowrap">{peso(s.total)}</span>
+                                            </div>
+                                            <div className="h-1.5 rounded-full bg-raised overflow-hidden">
+                                                <div className={`h-full rounded-full ${i === 0 ? 'bg-warn' : 'bg-accent'}`} style={{ width: `${s.share}%` }} />
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
+                </Card>
+
+                {/* This year vs last year */}
+                <Card title={t('cost.vsTitle', { year, prev: prevYear })}>
+                    {loading ? <div className="h-32 bg-raised rounded animate-pulse" />
+                        : prevTotals.total === 0 ? <p className="text-xs text-faint py-6 text-center">{t('cost.vsNone', { prev: prevYear })}</p>
+                            : (
+                                <table className="w-full text-xs">
+                                    <thead>
+                                        <tr className="font-mono text-[9px] uppercase tracking-[.14em] text-faint text-right">
+                                            <th className="text-left font-normal pb-2" />
+                                            <th className="font-normal pb-2">{prevYear}</th>
+                                            <th className="font-normal pb-2">{year}</th>
+                                            <th className="font-normal pb-2" />
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {([...CATEGORIES, 'total'] as const).map((c) => {
+                                            const now = c === 'total' ? yearTotals.total : yearTotals[c]
+                                            const before = c === 'total' ? prevTotals.total : prevTotals[c]
+                                            const change = percentChange(now, before)
+                                            return (
+                                                <tr key={c} className={`border-t border-line ${c === 'total' ? 'font-medium' : ''}`}>
+                                                    <td className="py-2 text-ink">{c === 'total' ? t('an.total') : t(`category.${c}`)}</td>
+                                                    <td className="py-2 text-right font-mono text-muted">{peso(before)}</td>
+                                                    <td className="py-2 text-right font-mono text-ink">{peso(now)}</td>
+                                                    <td className="py-2 pl-2 text-right font-mono whitespace-nowrap">
+                                                        {change === null ? <span className="text-faint">—</span>
+                                                            : <span className={change > 0 ? 'text-warn' : 'text-ok'}>{change > 0 ? '▲' : change < 0 ? '▼' : ''} {Math.abs(change)}%</span>}
+                                                    </td>
+                                                </tr>
+                                            )
+                                        })}
+                                    </tbody>
+                                </table>
+                            )}
+                </Card>
+            </div>
+
+            {/* Services that keep coming back (all time) */}
+            <Card title={t('cost.recurringTitle')} className="mb-3">
+                {loading ? <div className="h-24 bg-raised rounded animate-pulse" />
+                    : recurring.length === 0 ? <p className="text-xs text-faint py-6 text-center">{t('cost.recurringNone')}</p>
+                        : (
+                            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {recurring.map((r) => (
+                                    <li key={r.name} className="flex items-start justify-between gap-3 p-3 rounded-lg bg-raised">
+                                        <div className="min-w-0">
+                                            <div className="text-xs font-medium text-ink truncate">{r.name}</div>
+                                            <div className="text-[11px] text-muted mt-0.5">
+                                                {[
+                                                    r.everyKm !== null ? t('cost.everyKm', { km: km(r.everyKm) }) : null,
+                                                    r.everyDays !== null ? t('cost.everyDays', { days: r.everyDays }) : null,
+                                                ].filter(Boolean).join(' · ') || t('cost.times', { count: r.count })}
+                                            </div>
+                                        </div>
+                                        <div className="text-right shrink-0">
+                                            <div className="font-mono text-xs text-ink">~{peso(r.averageCost)}</div>
+                                            <div className="text-[10px] text-faint">{t('cost.perTime', { count: r.count })}</div>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+            </Card>
 
             <Card title={t('an.byYear')} action={<Icon name="chart" size={14} className="text-faint" />}>
                 <DataTable
