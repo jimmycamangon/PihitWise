@@ -152,6 +152,14 @@ namespace PihitWise.Infrastructure.Auth
             return true;
         }
 
+        public async Task<LoginResponse?> RefreshAsync(Guid userId, bool remember)
+        {
+            if (await _db.Users.FindAsync(userId) is not User user) return null;
+            return new LoginResponse(
+                _jwtTokenGenerator.GenerateToken(user, remember),
+                new UserResponse(user.Id, user.FullName, user.Email));
+        }
+
         private static string Hash(string token) =>
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
