@@ -733,4 +733,16 @@ export const en = {
 
     // 
     'garage.err.belowLogs': "A fill-up or service is logged at {km}. Fix that log in Fuel or Maintenance first; the odometer follows it.",
+
+    // Maintenance costs (Analytics)
+    'cost.topTitle': "Most expensive maintenance — {year}",
+    'cost.topNone': "No services logged in {year}.",
+    'cost.times': "{count}×",
+    'cost.vsTitle': "{year} vs {prev}",
+    'cost.vsNone': "Nothing logged in {prev} to compare with yet.",
+    'cost.recurringTitle': "Recurring services",
+    'cost.recurringNone': "Log a service at least twice to see how often it comes back and what it usually costs.",
+    'cost.everyKm': "every ~{km}",
+    'cost.everyDays': "~{days} days apart",
+    'cost.perTime': "each time · {count}×",
 }

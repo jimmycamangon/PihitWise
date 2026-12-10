@@ -735,4 +735,16 @@ export const fil: Dictionary = {
 
     // 
     'garage.err.belowLogs': "May karga o serbisyong naka-log sa {km}. Ayusin muna ang log na iyon sa Gasolina o Maintenance; susunod dito ang odometer.",
+
+    // Maintenance costs (Analytics)
+    'cost.topTitle': "Pinakamagastos na maintenance — {year}",
+    'cost.topNone': "Walang naka-log na serbisyo noong {year}.",
+    'cost.times': "{count}×",
+    'cost.vsTitle': "{year} kumpara sa {prev}",
+    'cost.vsNone': "Wala pang naka-log noong {prev} para ikumpara.",
+    'cost.recurringTitle': "Paulit-ulit na serbisyo",
+    'cost.recurringNone': "Mag-log ng serbisyo nang dalawang beses o higit pa para makita kung gaano kadalas ito at magkano ang karaniwang gastos.",
+    'cost.everyKm': "kada ~{km}",
+    'cost.everyDays': "~{days} araw ang pagitan",
+    'cost.perTime': "bawat beses · {count}×",
 }
