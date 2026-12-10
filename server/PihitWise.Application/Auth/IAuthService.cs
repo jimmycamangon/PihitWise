@@ -8,5 +8,7 @@ namespace PihitWise.Application.Auth
         Task<AccountError> ChangePasswordAsync(Guid userId, ChangePasswordRequest request);
         Task RequestPasswordResetAsync(ForgotPasswordRequest request);
         Task<bool> ResetPasswordAsync(ResetPasswordRequest request);
+        /// <summary>A fresh sign-in token for a rider who is still signed in (null if the account is gone).</summary>
+        Task<LoginResponse?> RefreshAsync(Guid userId, bool remember);
     }
 }

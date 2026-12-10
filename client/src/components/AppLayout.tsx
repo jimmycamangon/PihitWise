@@ -18,6 +18,7 @@ import { MobileNavBottom, MobileNavTop } from './MobileNav'
 import { useNavStyle } from '../lib/navStyle'
 import { useOnline } from '../hooks/useOnline'
 import { clearOutbox, syncOutbox, useOutbox } from '../lib/outbox'
+import { keepSignedIn } from '../lib/keepSignedIn'
 import type { BikeContext } from '../hooks/useBike'
 import { getMe } from '../api/auth'
 import type { Me } from '../types/auth'
@@ -120,6 +121,23 @@ export default function AppLayout() {
     useEffect(() => {
         if (online) syncRef.current()
     }, [online])
+
+    // Stay signed in while the app is being used: renew the sign-in on open, every few minutes
+    // while the app is on screen, when it comes back into view, and when the connection returns.
+    useEffect(() => {
+        keepSignedIn()
+        const timer = window.setInterval(() => {
+            if (document.visibilityState === 'visible') keepSignedIn()
+        }, 5 * 60 * 1000)
+        const onVisible = () => { if (document.visibilityState === 'visible') keepSignedIn() }
+        document.addEventListener('visibilitychange', onVisible)
+        window.addEventListener('online', keepSignedIn)
+        return () => {
+            window.clearInterval(timer)
+            document.removeEventListener('visibilitychange', onVisible)
+            window.removeEventListener('online', keepSignedIn)
+        }
+    }, [])
 
     const signOut = () => {
         if (outbox.length > 0 && !window.confirm(t('sync.signOutConfirm', { count: outbox.length }))) return

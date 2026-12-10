@@ -75,6 +75,16 @@ namespace PihitWise.API.Controllers
             };
         }
 
+        // Keeps an active rider signed in: a still-valid token is swapped for a new one with a full lifetime.
+        // An expired token can't be renewed (the request is rejected before it gets here).
+        [Authorize]
+        [HttpPost("refresh")]  // POST /api/auth/refresh
+        public async Task<IActionResult> Refresh(RefreshRequest request)
+        {
+            var login = await _authService.RefreshAsync(GetUserId(), request.RememberMe);
+            return login is null ? Unauthorized() : Ok(login);
+        }
+
         [Authorize]
         [HttpPut("password")]  // PUT /api/auth/password
         public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
