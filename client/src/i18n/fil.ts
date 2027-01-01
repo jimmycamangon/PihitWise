@@ -71,6 +71,7 @@ export const fil: Dictionary = {
     // Shared
     'common.viewAll': 'Tingnan lahat',
     'common.goToGarage': 'Pumunta sa Garahe',
+    'common.notEnoughData': 'Kulang pa ang data.',
 
     // Dashboard
     'dashboard.title': 'Dashboard',

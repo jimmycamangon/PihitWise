@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useT } from '../lib/i18n'
 
 export type Tone = 'accent' | 'ok' | 'warn' | 'ink' | 'muted'
 interface CardProps { title?: string; action?: ReactNode; children: ReactNode; className?: string }
@@ -70,6 +71,7 @@ export function Badge({ tone = 'muted', children }: { tone?: Tone; children: Rea
 
 /** Bars scale from zero with `zeroBase`; otherwise from the lowest value, to show small differences. */
 export function BarChart({ bars, zeroBase = false }: BarChartProps) {
+    const t = useT()
     const values = bars.map((b) => b.value)
     const max = Math.max(...values, 0)
     const min = zeroBase ? 0 : Math.min(...values)
@@ -79,16 +81,20 @@ export function BarChart({ bars, zeroBase = false }: BarChartProps) {
         return max === min ? 100 : 30 + ((value - min) / (max - min)) * 70
     }
 
-    if (bars.length === 0) return <p className="text-xs text-faint py-6 text-center">Not enough data yet.</p>
+    if (bars.length === 0) return <p className="text-xs text-faint py-6 text-center">{t('common.notEnoughData')}</p>
 
     return (
         <div className="flex items-end gap-2 h-36">
             {bars.map((b, i) => (
-                <div key={b.label + i} className="flex-1 h-full flex flex-col justify-end items-center gap-1.5 min-w-0">
-                    <div className="font-mono text-[9px] text-muted">{b.display}</div>
-                    <div className={`w-full rounded-t-sm ${i === bars.length - 1 ? 'bg-accent' : 'bg-bar'}`}
-                        style={{ height: `${height(b.value)}%`, minHeight: b.value > 0 ? 2 : 0 }} />
-                    <div className="font-mono text-[9px] uppercase text-faint truncate max-w-full">{b.label}</div>
+                <div key={b.label + i} className="flex-1 h-full flex flex-col items-center gap-1.5 min-w-0">
+                    {/* The bar's own space, with room on top for the value, so every bar stands on the same line. */}
+                    <div className="flex-1 min-h-0 w-full pt-5 flex items-end">
+                        <div className={`relative w-full rounded-t-sm ${i === bars.length - 1 ? 'bg-accent' : 'bg-bar'}`}
+                            style={{ height: `${height(b.value)}%`, minHeight: b.value > 0 ? 2 : 0 }}>
+                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 font-mono text-[9px] text-muted whitespace-nowrap">{b.display}</div>
+                        </div>
+                    </div>
+                    <div className="shrink-0 font-mono text-[9px] uppercase text-faint truncate max-w-full">{b.label}</div>
                 </div>
             ))}
         </div>
