@@ -45,7 +45,15 @@ export async function markReminderDone(id: string): Promise<Reminder> {
 // waiting to sync, the same rules run here so the list looks right before they reach the server.
 
 const DAY_MS = 86_400_000
+const SOON_KM = 500
+const SOON_DAYS = 30
 const rank: Record<ReminderStatus, number> = { overdue: 0, soon: 1, ok: 2, done: 3 }
+
+/** Lower = more urgent. Km and days are measured against their "soon" limit so they can be compared. */
+const urgency = (r: Reminder) => r.isDone ? 0 : Math.min(
+    r.kmLeft !== null ? r.kmLeft / SOON_KM : Number.MAX_VALUE,
+    r.daysLeft !== null ? r.daysLeft / SOON_DAYS : Number.MAX_VALUE,
+)
 
 function todayNumber() {
     const d = new Date()
@@ -69,10 +77,10 @@ function withCountdown(list: Reminder[]): Reminder[] {
             const isDone = r.isDone ?? false
             const status: ReminderStatus = isDone ? 'done'
                 : (kmLeft !== null && kmLeft < 0) || (daysLeft !== null && daysLeft < 0) ? 'overdue'
-                    : (kmLeft !== null && kmLeft <= 500) || (daysLeft !== null && daysLeft <= 30) ? 'soon'
+                    : (kmLeft !== null && kmLeft <= SOON_KM) || (daysLeft !== null && daysLeft <= SOON_DAYS) ? 'soon'
                         : 'ok'
             return { ...r, dueOdometer: dueOdometer ?? null, isDone, kmLeft, daysLeft, status }
         })
-        .sort((a, b) => rank[a.status] - rank[b.status])
+        .sort((a, b) => rank[a.status] - rank[b.status] || urgency(a) - urgency(b))
 }
 

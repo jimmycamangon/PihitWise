@@ -8,6 +8,10 @@ namespace PihitWise.Infrastructure.Reminders
 {
     public class ReminderService : IReminderService
     {
+        // "Due soon" starts this close to the due km or date.
+        private const int SoonKm = 500;
+        private const int SoonDays = 30;
+
         private readonly AppDbContext _db;
 
         public ReminderService(AppDbContext db)
@@ -24,7 +28,11 @@ namespace PihitWise.Infrastructure.Reminders
                 .Where(r => r.Vehicle.UserId == userId && r.VehicleId == vehicleId)
                 .OrderByDescending(r => r.DueDate)
                 .ToListAsync();
-            return reminders.Select(ToResponse).OrderBy(r => Rank(r.Status)).ToList();
+            // Most urgent first. Done ones stay newest due date first.
+            return reminders.Select(ToResponse)
+                .OrderBy(r => Rank(r.Status))
+                .ThenBy(r => r.IsDone ? 0 : Urgency(r))
+                .ToList();
         }
         public async Task<ReminderResponse?> CreateAsync(Guid userId, Guid vehicleId, ReminderRequest request)
         {
@@ -106,7 +114,7 @@ namespace PihitWise.Infrastructure.Reminders
             string status;
             if (r.IsDone) status = "done";
             else if (kmLeft < 0 || daysLeft < 0) status = "overdue";
-            else if (kmLeft <= 500 || daysLeft <= 30) status = "soon";
+            else if (kmLeft <= SoonKm || daysLeft <= SoonDays) status = "soon";
             else status = "ok";
 
             return new ReminderResponse(
@@ -131,5 +139,11 @@ namespace PihitWise.Infrastructure.Reminders
             "ok" => 2,
             _ => 3
         };
+
+        // Lower = more urgent. Km and days are each measured against their "soon" limit so they can be
+        // compared (50 km left is as urgent as 3 days left). With both set, the closer one counts.
+        private static double Urgency(ReminderResponse r) => Math.Min(
+            r.KmLeft / (double)SoonKm ?? double.MaxValue,
+            r.DaysLeft / (double)SoonDays ?? double.MaxValue);
     }
 }

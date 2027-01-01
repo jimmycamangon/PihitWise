@@ -69,6 +69,7 @@ export const en = {
     // Shared
     'common.viewAll': 'View all',
     'common.goToGarage': 'Go to Garage',
+    'common.notEnoughData': 'Not enough data yet.',
 
     // Dashboard
     'dashboard.title': 'Dashboard',
