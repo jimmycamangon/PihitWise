@@ -11,7 +11,8 @@ namespace PihitWise.Application.FuelLogs
         decimal Liters,
         decimal Cost,
         bool IsFullTank,
-        DateTime CreatedAt
+        DateTime CreatedAt,
+        bool DetailsUnknown
     );
     
 

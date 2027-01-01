@@ -12,6 +12,7 @@ import { useT } from '../lib/i18n'
 import { useQuickAdd } from '../hooks/useQuickAdd'
 import { createFuelLog, deleteFuelLog, getFuelEconomy, getFuelLogs, updateFuelLog } from '../api/fuelLogs'
 import type { FuelEconomy, FuelLog } from '../types/fuelLogs'
+import { costText, withUnknown } from '../lib/expenses'
 import { formatDate, km, peso } from '../lib/format'
 
 interface FuelLogErrors { date?: string, odometer?: string, liters?: string, cost?: string }
@@ -43,6 +44,8 @@ export default function FuelPage() {
     const [liters, setLiters] = useState('')
     const [cost, setCost] = useState('')
     const [isFullTank, setIsFullTank] = useState(true)
+    // "I don't remember the liters and cost": only the date and odometer are asked.
+    const [detailsUnknown, setDetailsUnknown] = useState(false)
 
     const [fieldErrors, setFieldErrors] = useState<FuelLogErrors>({})
     const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -79,6 +82,7 @@ export default function FuelPage() {
         setOdometer(vehicle ? String(vehicle.odometer) : '')
         setLiters(''); setCost('')
         setIsFullTank(true)
+        setDetailsUnknown(false)
         setFieldErrors({})
         setEditingId(null)
     }
@@ -103,9 +107,11 @@ export default function FuelPage() {
             if (before) next.odometer = t('fuel.err.lower', { date: formatDate(before.date), km: km(before.odometer) })
             else if (after) next.odometer = t('fuel.err.higher', { date: formatDate(after.date), km: km(after.odometer) })
         }
-        if (liters === '' || Number(liters) <= 0) next.liters = t('fuel.err.liters')
-        else if (Number(liters) > 1000) next.liters = t('fuel.err.tooMany')
-        if (cost === '' || Number(cost) < 0) next.cost = t('common.err.cost')
+        if (!detailsUnknown) {
+            if (liters === '' || Number(liters) <= 0) next.liters = t('fuel.err.liters')
+            else if (Number(liters) > 1000) next.liters = t('fuel.err.tooMany')
+            if (cost === '' || Number(cost) < 0) next.cost = t('common.err.cost')
+        }
         setFieldErrors(next)
         if (Object.keys(next).length > 0) return
 
@@ -114,9 +120,10 @@ export default function FuelPage() {
             const data = {
                 date,
                 odometer: Number(odometer),
-                liters: Number(liters),
-                cost: Number(cost),
-                isFullTank,
+                liters: detailsUnknown ? 0 : Number(liters),
+                cost: detailsUnknown ? 0 : Number(cost),
+                isFullTank: !detailsUnknown && isFullTank,
+                detailsUnknown,
             }
             let saved: FuelLog
             if (editingId) {
@@ -145,9 +152,12 @@ export default function FuelPage() {
         setEditingId(log.id)
         setDate(log.date)
         setOdometer(String(log.odometer))
-        setLiters(String(log.liters))
-        setCost(String(log.cost))
-        setIsFullTank(log.isFullTank)
+        // Remembered it after all? The boxes start empty, not at 0.
+        const unknown = log.detailsUnknown ?? false
+        setDetailsUnknown(unknown)
+        setLiters(unknown ? '' : String(log.liters))
+        setCost(unknown ? '' : String(log.cost))
+        setIsFullTank(unknown || log.isFullTank)
         setFieldErrors({})
         setShowForm(true)
     }
@@ -219,7 +229,7 @@ export default function FuelPage() {
                     value={loading ? '…' : economy.averageKmPerLiter !== null ? economy.averageKmPerLiter.toFixed(1) : '—'}
                     sub={economy.averageKmPerLiter !== null ? t('fuel.avgSub') : t('fuel.avgNeeds')} />
                 <Stat label={t('fuel.best')} value={loading ? '…' : best !== null ? best.toFixed(1) : '—'} sub={t('fuel.bestSub')} />
-                <Stat label={t('fuel.spent')} value={loading ? '…' : peso(totalSpent)} sub={t('fuel.fillUps', { count: logs.length })} tone="accent" />
+                <Stat label={t('fuel.spent')} value={loading ? '…' : peso(totalSpent)} sub={withUnknown(t('fuel.fillUps', { count: logs.length }), logs.map((l) => ({ costUnknown: l.detailsUnknown })))} tone="accent" />
                 <Stat label={t('common.liters')} value={loading ? '…' : `${totalLiters.toFixed(1)} L`} sub={t('fuel.totalFilled')} />
             </div>
 
@@ -256,11 +266,11 @@ export default function FuelPage() {
                         columns={[
                             { head: t('common.date'), cell: (f) => <>{formatDate(f.date)}<SyncBadge row={f} /></> },
                             { head: t('common.odometer'), cell: (f) => km(f.odometer), align: 'right', mono: true },
-                            { head: t('common.liters'), cell: (f) => f.liters.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 3 }), align: 'right', mono: true },
-                            { head: t('fuel.full'), cell: (f) => f.isFullTank ? <span className="text-ok">{t('fuel.yes')}</span> : <span className="text-faint">No</span> },
-                            { head: '₱ / L', cell: (f) => (f.cost / f.liters).toFixed(2), align: 'right', mono: true },
+                            { head: t('common.liters'), cell: (f) => f.detailsUnknown ? '—' : f.liters.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 3 }), align: 'right', mono: true },
+                            { head: t('fuel.full'), cell: (f) => f.detailsUnknown ? '—' : f.isFullTank ? <span className="text-ok">{t('fuel.yes')}</span> : <span className="text-faint">No</span> },
+                            { head: '₱ / L', cell: (f) => f.detailsUnknown ? '—' : (f.cost / f.liters).toFixed(2), align: 'right', mono: true },
                             { head: 'km/L', cell: (f) => kmlById.get(f.id)?.toFixed(1) ?? '—', align: 'right', mono: true },
-                            { head: t('common.cost'), cell: (f) => peso(f.cost), align: 'right', mono: true },
+                            { head: t('common.cost'), cell: (f) => costText({ cost: f.cost, costUnknown: f.detailsUnknown }), align: 'right', mono: true },
                             {
                                 head: '', align: 'right', cell: (f) => (
                                     <div className="flex justify-end gap-1.5">
@@ -300,32 +310,49 @@ export default function FuelPage() {
                             }}
                             error={fieldErrors.odometer} />
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
-                        <Field label={t('common.liters')} icon="fuel" placeholder="3.5" name="liters" type="number" min={0} step="0.001"
-                            value={liters}
+                    <label htmlFor="detailsUnknown" className="flex items-start gap-2.5 cursor-pointer">
+                        <input id="detailsUnknown" name="detailsUnknown" type="checkbox"
+                            checked={detailsUnknown}
                             onChange={(e) => {
-                                setLiters(e.target.value)
-                                setFieldErrors({ ...fieldErrors, liters: undefined })
+                                setDetailsUnknown(e.target.checked)
+                                setFieldErrors({ ...fieldErrors, liters: undefined, cost: undefined })
                             }}
-                            error={fieldErrors.liters} />
-                        <Field label={t('common.costPeso')} icon="wallet" placeholder="230" name="cost" type="number" min={0} step="0.01"
-                            value={cost}
-                            onChange={(e) => {
-                                setCost(e.target.value)
-                                setFieldErrors({ ...fieldErrors, cost: undefined })
-                            }}
-                            error={fieldErrors.cost} />
-                    </div>
-                    <label htmlFor="isFullTank" className="flex items-start gap-2.5 cursor-pointer">
-                        <input id="isFullTank" name="isFullTank" type="checkbox"
-                            checked={isFullTank}
-                            onChange={(e) => setIsFullTank(e.target.checked)}
                             className="mt-0.5 w-4 h-4 accent-accent cursor-pointer" />
                         <span>
-                            <span className="block text-[13px] text-ink">{t('fuel.fullTank')}</span>
-                            <span className="block text-[11px] text-muted">{t('fuel.fullTankHelp')}</span>
+                            <span className="block text-[13px] text-ink">{t('fuel.unknown')}</span>
+                            <span className="block text-[11px] text-muted">{t(detailsUnknown ? 'fuel.unknownHelpOn' : 'fuel.unknownHelp')}</span>
                         </span>
                     </label>
+                    {!detailsUnknown && (
+                        <>
+                            <div className="grid grid-cols-2 gap-3">
+                                <Field label={t('common.liters')} icon="fuel" placeholder="3.5" name="liters" type="number" min={0} step="0.001"
+                                    value={liters}
+                                    onChange={(e) => {
+                                        setLiters(e.target.value)
+                                        setFieldErrors({ ...fieldErrors, liters: undefined })
+                                    }}
+                                    error={fieldErrors.liters} />
+                                <Field label={t('common.costPeso')} icon="wallet" placeholder="230" name="cost" type="number" min={0} step="0.01"
+                                    value={cost}
+                                    onChange={(e) => {
+                                        setCost(e.target.value)
+                                        setFieldErrors({ ...fieldErrors, cost: undefined })
+                                    }}
+                                    error={fieldErrors.cost} />
+                            </div>
+                            <label htmlFor="isFullTank" className="flex items-start gap-2.5 cursor-pointer">
+                                <input id="isFullTank" name="isFullTank" type="checkbox"
+                                    checked={isFullTank}
+                                    onChange={(e) => setIsFullTank(e.target.checked)}
+                                    className="mt-0.5 w-4 h-4 accent-accent cursor-pointer" />
+                                <span>
+                                    <span className="block text-[13px] text-ink">{t('fuel.fullTank')}</span>
+                                    <span className="block text-[11px] text-muted">{t('fuel.fullTankHelp')}</span>
+                                </span>
+                            </label>
+                        </>
+                    )}
                     <button type="submit" disabled={saving}
                         className="h-10 mt-2 rounded-md bg-accent text-on-accent text-[13px] font-medium
                              hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-60">

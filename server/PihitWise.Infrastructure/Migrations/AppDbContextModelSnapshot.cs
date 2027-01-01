@@ -69,6 +69,9 @@ namespace PihitWise.Infrastructure.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<bool>("DetailsUnknown")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsFullTank")
                         .HasColumnType("boolean");
 
