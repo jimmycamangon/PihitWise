@@ -65,6 +65,9 @@ export const en = {
     'category.Maintenance': 'Maintenance',
     'category.Other': 'Other',
     'expense.fillUpLabel': 'Fill-up · {liters} L',
+    'expense.fillUpUnknown': 'Fill-up · details unknown',
+    'expense.unknown': 'Unknown',
+    'expense.unknownCount': '{count} unknown',
 
     // Shared
     'common.viewAll': 'View all',
@@ -424,6 +427,9 @@ export const en = {
     'fuel.formEdit': "Edit fill-up",
     'fuel.fullTank': "Full tank",
     'fuel.fullTankHelp': "km/L is measured from one full tank to the next.",
+    'fuel.unknown': "I don't remember the liters and cost",
+    'fuel.unknownHelp': "For a fill-up you missed logging.",
+    'fuel.unknownHelpOn': "The date and today's odometer are enough. km/L skips this stretch and starts again at your next full tank. Found the receipt? Edit this fill-up.",
     'fuel.save': "Save fill-up",
     'fuel.added': "Fill-up added",
     'fuel.updated': "Fill-up updated",
@@ -620,7 +626,7 @@ export const en = {
     'guide.bikes.link': "Open Garage",
     'guide.logging.title': "Logging fill-ups, services and expenses",
     'guide.logging.p1': "Tap **+ Log** in the top bar from any page and pick **Fill-up**, **Service** or **Other expense**.",
-    'guide.logging.p2': "For fill-ups, enter the odometer, liters and cost, and tick **Full tank** when you filled it up. km/L is worked out between two full-tank fill-ups, so it shows after your second one.",
+    'guide.logging.p2': "For fill-ups, enter the odometer, liters and cost, and tick **Full tank** when you filled it up. km/L is worked out between two full-tank fill-ups, so it shows after your second one. Missed one? Tick **I don't remember the liters and cost** and just enter the odometer.",
     'guide.logging.p3': "Other expenses are anything else: wash, parts, accessories, insurance, registration.",
     'guide.logging.link': "Log a fill-up",
     'guide.reminders.title': "Reminders",

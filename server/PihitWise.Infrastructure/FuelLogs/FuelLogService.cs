@@ -35,13 +35,9 @@ namespace PihitWise.Infrastructure.FuelLogs
             {
                 Id = Guid.NewGuid(),
                 VehicleId = vehicleId,
-                Date = request.Date,
-                Odometer = request.Odometer,
-                Liters = request.Liters,
-                Cost = request.Cost,
-                IsFullTank = request.IsFullTank,
                 CreatedAt = DateTime.UtcNow
             };
+            Apply(fuelLog, request);
             _db.FuelLogs.Add(fuelLog);
             await _db.SaveChangesAsync();
             await OdometerCalculator.RecalculateAsync(_db, vehicle);
@@ -54,11 +50,7 @@ namespace PihitWise.Infrastructure.FuelLogs
                 .Include(fl => fl.Vehicle)
                 .FirstOrDefaultAsync(fl => fl.Id == id && fl.Vehicle.UserId == userId);
             if (fuelLog is null) return null;
-            fuelLog.Date = request.Date;
-            fuelLog.Odometer = request.Odometer;
-            fuelLog.Liters = request.Liters;
-            fuelLog.Cost = request.Cost;
-            fuelLog.IsFullTank = request.IsFullTank;
+            Apply(fuelLog, request);
             await _db.SaveChangesAsync();
             // A corrected reading can lower the bike's odometer too.
             await OdometerCalculator.RecalculateAsync(_db, fuelLog.Vehicle);
@@ -88,6 +80,7 @@ namespace PihitWise.Infrastructure.FuelLogs
                 .Where(fl => fl.VehicleId == vehicleId)
                 .OrderBy(fl => fl.Odometer)
                 .ThenBy(fl => fl.Date)
+                .ThenBy(fl => fl.CreatedAt)
                 .ToListAsync();
 
             var points = new List<FuelEconomyPoint>();
@@ -99,6 +92,14 @@ namespace PihitWise.Infrastructure.FuelLogs
 
             foreach (var log in fuelLogs)
             {
+                // Unknown liters: this stretch can't be measured. Start again at the next full tank.
+                if (log.DetailsUnknown)
+                {
+                    lastFull = null;
+                    liters = 0;
+                    continue;
+                }
+
                 // Liters only count after we have a start point.
                 if (lastFull is not null)
                     liters += log.Liters;
@@ -127,6 +128,17 @@ namespace PihitWise.Infrastructure.FuelLogs
             return new FuelEconomyResponse(average, points);
         }
 
+        /// <summary>Copies what the rider entered. Unknown details are always stored as 0 and not a full tank.</summary>
+        private static void Apply(FuelLog fuelLog, FuelLogRequest request)
+        {
+            fuelLog.Date = request.Date;
+            fuelLog.Odometer = request.Odometer;
+            fuelLog.DetailsUnknown = request.DetailsUnknown;
+            fuelLog.Liters = request.DetailsUnknown ? 0 : request.Liters;
+            fuelLog.Cost = request.DetailsUnknown ? 0 : request.Cost;
+            fuelLog.IsFullTank = !request.DetailsUnknown && request.IsFullTank;
+        }
+
         private static FuelLogResponse ToResponse(FuelLog fuelLog)
         {
             return new FuelLogResponse(
@@ -137,7 +149,8 @@ namespace PihitWise.Infrastructure.FuelLogs
                 fuelLog.Liters,
                 fuelLog.Cost,
                 fuelLog.IsFullTank,
-                fuelLog.CreatedAt
+                fuelLog.CreatedAt,
+                fuelLog.DetailsUnknown
             );
         }
     }

@@ -8,6 +8,8 @@ export interface FuelLog extends PendingFields {
     cost: number
     odometer: number
     isFullTank: boolean
+    // Liters and cost aren't remembered (both are 0 then). Missing on offline copies saved by older versions.
+    detailsUnknown?: boolean
     createdAt: string
 }
 
@@ -17,6 +19,7 @@ export interface FuelLogRequest {
     liters: number
     cost: number
     isFullTank: boolean
+    detailsUnknown: boolean
 }
 
 export interface FuelEconomyPoint {

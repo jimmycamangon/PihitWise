@@ -14,7 +14,7 @@ import { useBike } from '../hooks/useBike'
 import { useT } from '../lib/i18n'
 import { useQuickAdd } from '../hooks/useQuickAdd'
 import { useVehicleData } from '../hooks/useVehicleData'
-import { monthOf, recentMonths, sumCost, toExpenses, today } from '../lib/expenses'
+import { costText, monthOf, recentMonths, sumCost, toExpenses, today, withUnknown } from '../lib/expenses'
 import type { ExpenseCategory } from '../lib/expenses'
 import { formatDate, formatMonth, peso } from '../lib/format'
 import type { OtherExpense } from '../types/expenses'
@@ -163,8 +163,8 @@ export default function ExpensesPage() {
             <FormMessage text={error || saveError} />
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-                <Stat label={t('dashboard.thisMonth')} value={show(sumCost(thisMonth))} sub={t('dashboard.totalSpent')} tone="accent" />
-                <Stat label={t('category.Fuel')} value={show(totalOf('Fuel'))} sub={t('expenses.thisMonth')} />
+                <Stat label={t('dashboard.thisMonth')} value={show(sumCost(thisMonth))} sub={withUnknown(t('dashboard.totalSpent'), thisMonth)} tone="accent" />
+                <Stat label={t('category.Fuel')} value={show(totalOf('Fuel'))} sub={withUnknown(t('expenses.thisMonth'), thisMonth)} />
                 <Stat label={t('category.Maintenance')} value={show(totalOf('Maintenance'))} sub={t('expenses.thisMonth')} />
                 <Stat label={t('category.Other')} value={show(totalOf('Other'))} sub={t('expenses.thisMonth')} />
             </div>
@@ -205,7 +205,7 @@ export default function ExpensesPage() {
                             { head: t('common.date'), cell: (e) => <>{formatDate(e.date)}<SyncBadge row={e} /></> },
                             { head: t('expenses.item'), cell: (e) => <span className="font-medium">{e.label}</span> },
                             { head: t('expenses.category'), cell: (e) => <span className="text-muted">{t(`category.${e.category}`)}</span> },
-                            { head: t('common.cost'), cell: (e) => peso(e.cost), align: 'right', mono: true },
+                            { head: t('common.cost'), cell: costText, align: 'right', mono: true },
                             {
                                 head: '', align: 'right', cell: (e) => e.category === 'Other' ? (
                                     <div className="flex justify-end gap-1.5">

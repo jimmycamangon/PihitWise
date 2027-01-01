@@ -67,6 +67,9 @@ export const fil: Dictionary = {
     'category.Maintenance': 'Maintenance',
     'category.Other': 'Iba pa',
     'expense.fillUpLabel': 'Karga · {liters} L',
+    'expense.fillUpUnknown': 'Karga · hindi matandaan',
+    'expense.unknown': 'Hindi alam',
+    'expense.unknownCount': '{count} hindi alam',
 
     // Shared
     'common.viewAll': 'Tingnan lahat',
@@ -426,6 +429,9 @@ export const fil: Dictionary = {
     'fuel.formEdit': "I-edit ang karga",
     'fuel.fullTank': "Full tank",
     'fuel.fullTankHelp': "Sinusukat ang km/L mula sa isang full tank hanggang sa susunod.",
+    'fuel.unknown': "Hindi ko matandaan ang litro at bayad",
+    'fuel.unknownHelp': "Para sa kargang hindi mo na-log.",
+    'fuel.unknownHelpOn': "Sapat na ang petsa at ang odometer ngayon. Lalaktawan ng km/L ang bahaging ito at magsisimula ulit sa susunod mong full tank. Nakita ang resibo? I-edit lang ang kargang ito.",
     'fuel.save': "I-save ang karga",
     'fuel.added': "Naidagdag ang karga",
     'fuel.updated': "Na-update ang karga",
@@ -622,7 +628,7 @@ export const fil: Dictionary = {
     'guide.bikes.link': "Buksan ang Garahe",
     'guide.logging.title': "Pag-log ng karga, serbisyo at gastos",
     'guide.logging.p1': "I-tap ang **+ Log** sa itaas mula sa kahit anong page at piliin ang **Karga**, **Serbisyo** o **Ibang gastos**.",
-    'guide.logging.p2': "Sa karga, ilagay ang odometer, litro at halaga, at i-tsek ang **Full tank** kapag pinuno mo. Kinukuwenta ang km/L sa pagitan ng dalawang full tank, kaya lalabas ito pagkatapos ng pangalawa.",
+    'guide.logging.p2': "Sa karga, ilagay ang odometer, litro at halaga, at i-tsek ang **Full tank** kapag pinuno mo. Kinukuwenta ang km/L sa pagitan ng dalawang full tank, kaya lalabas ito pagkatapos ng pangalawa. May nakaligtaan? I-tsek ang **Hindi ko matandaan ang litro at bayad** at ilagay lang ang odometer.",
     'guide.logging.p3': "Ang ibang gastos ay kahit ano pa: carwash, piyesa, accessories, insurance, registration.",
     'guide.logging.link': "Mag-log ng karga",
     'guide.reminders.title': "Mga paalala",

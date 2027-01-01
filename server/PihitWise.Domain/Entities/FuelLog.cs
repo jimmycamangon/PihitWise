@@ -11,6 +11,8 @@ namespace PihitWise.Domain.Entities
         public int Odometer { get; set; }
         public decimal Liters { get; set; }
         public bool IsFullTank { get; set; }
+        // The rider filled up but doesn't remember the liters and cost. Both are 0 then, and mean "unknown".
+        public bool DetailsUnknown { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 }

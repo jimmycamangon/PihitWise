@@ -12,7 +12,7 @@ import { useSetupSteps } from '../hooks/useSetupSteps'
 import { hideChecklist, useOnboarding } from '../lib/onboarding'
 import { useT } from '../lib/i18n'
 import { useVehicleData } from '../hooks/useVehicleData'
-import { monthOf, sumCost, toExpenses, today } from '../lib/expenses'
+import { costText, monthOf, sumCost, toExpenses, today, withUnknown } from '../lib/expenses'
 import type { ExpenseCategory } from '../lib/expenses'
 import { formatDate, km, peso } from '../lib/format'
 import { dueReminders, leftText, statusLabel, statusTone } from '../lib/reminders'
@@ -23,8 +23,8 @@ const loadDashboard = async (vehicleId: string) => {
     const [fuel, services, other, reminders, economy] = await Promise.all([
         getFuelLogs(vehicleId), getServiceLogs(vehicleId), getOtherExpenses(vehicleId), getReminders(vehicleId), getFuelEconomy(vehicleId),
     ])
-    // Newest fill-up first. Same day: the higher odometer is the later one.
-    const lastFill = [...fuel].sort((a, b) => b.date.localeCompare(a.date) || b.odometer - a.odometer)[0]
+    // Newest fill-up with a known price first. Same day: the higher odometer is the later one.
+    const lastFill = fuel.filter((f) => !f.detailsUnknown).sort((a, b) => b.date.localeCompare(a.date) || b.odometer - a.odometer)[0]
     return {
         expenses: toExpenses(fuel, services, other),
         // The API already puts the most urgent reminder first.
@@ -156,6 +156,7 @@ export default function DashboardPage() {
 
     const expenses = data?.expenses ?? []
     const thisMonth = expenses.filter((e) => monthOf(e.date) === monthOf(today()))
+    const fuelThisMonth = thisMonth.filter((e) => e.category === 'Fuel')
     const economy = data?.economy.points.slice(-6) ?? []
     const average = data?.economy.averageKmPerLiter ?? null
     const lastFill = data?.lastFill
@@ -214,8 +215,8 @@ export default function DashboardPage() {
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-                <Stat label={t('dashboard.thisMonth')} value={show(peso(sumCost(thisMonth)))} sub={t('dashboard.totalSpent')} tone="accent" />
-                <Stat label={t('dashboard.fuelThisMonth')} value={show(peso(sumCost(thisMonth.filter((e) => e.category === 'Fuel'))))} sub={t('dashboard.onFillUps')} />
+                <Stat label={t('dashboard.thisMonth')} value={show(peso(sumCost(thisMonth)))} sub={withUnknown(t('dashboard.totalSpent'), thisMonth)} tone="accent" />
+                <Stat label={t('dashboard.fuelThisMonth')} value={show(peso(sumCost(fuelThisMonth)))} sub={withUnknown(t('dashboard.onFillUps'), fuelThisMonth)} />
                 <Stat label={t('dashboard.fuelPrice')} value={show(lastFill && lastFill.liters > 0 ? `₱${(lastFill.cost / lastFill.liters).toFixed(1)}` : '—')}
                     sub={t('dashboard.perLiter')} />
                 <Stat label={t('dashboard.nextDue')} value={show(next ? leftText(next) : '—')} sub={next?.title}
@@ -260,7 +261,7 @@ export default function DashboardPage() {
                             <div className="text-xs font-medium text-ink truncate">{e.label}</div>
                             <div className="text-[11px] text-faint">{t(`category.${e.category}`)} · {formatDate(e.date)}</div>
                         </div>
-                        <div className="font-mono text-xs text-ink">{peso(e.cost)}</div>
+                        <div className="font-mono text-xs text-ink">{costText(e)}</div>
                     </div>
                 ))}
             </Card>

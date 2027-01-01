@@ -9,7 +9,7 @@ import { getServiceLogs } from '../api/serviceLogs'
 import { useBike } from '../hooks/useBike'
 import { useT } from '../lib/i18n'
 import { useVehicleData } from '../hooks/useVehicleData'
-import { toExpenses, today } from '../lib/expenses'
+import { toExpenses, today, withUnknown } from '../lib/expenses'
 import type { ExpenseCategory } from '../lib/expenses'
 import { monthlyTotals, nextByKm, percentChange, rankServices, recurringServices, ridingPace, totalsByCategory, yearsOf } from '../lib/analytics'
 import { formatDate, km, peso } from '../lib/format'
@@ -82,7 +82,7 @@ export default function AnalyticsPage() {
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
                 <Stat label={t('an.costPerKm')} value={show(costPerKm !== null ? `₱${costPerKm.toFixed(2)}` : '—')}
-                    sub={t('an.costPerKmSub')} tone="accent" />
+                    sub={withUnknown(t('an.costPerKmSub'), expenses)} tone="accent" />
                 <Stat label={t('an.pace')} value={show(pace ? `${Math.round(pace.kmPerDay * 30).toLocaleString('en-PH')} km` : '—')}
                     sub={pace ? t('an.paceSub') : t('an.paceNeeds')} />
                 <Stat label={t('an.kmLogged')} value={show(pace ? km(pace.kmRidden) : '—')}
